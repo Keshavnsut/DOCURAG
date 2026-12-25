@@ -56,7 +56,7 @@ async function refreshDocuments() {
     if (indexed < document.chunk_count) {
       const reindex = element('button', 'reindex-file', 'Index');
       reindex.type = 'button';
-      reindex.title = `Create Groq embeddings for ${document.filename}`;
+      reindex.title = `Create local semantic embeddings for ${document.filename}`;
       reindex.addEventListener('click', async () => {
         reindex.disabled = true;
         try {
@@ -91,7 +91,7 @@ async function uploadFiles(files) {
     form.append('file', file);
     try {
       const result = await api('/api/documents', { method: 'POST', body: form });
-      showToast(result.semantic_embeddings ? `${file.name} added with semantic search.` : `${file.name} added. Keyword search is active; Groq embeddings may be unavailable.`);
+      showToast(result.semantic_embeddings ? `${file.name} added with semantic search.` : `${file.name} added. Keyword search is active; local embeddings could not be created.`);
     } catch (error) { showToast(`${file.name}: ${error.message}`, true); }
   }
   await refreshDocuments();

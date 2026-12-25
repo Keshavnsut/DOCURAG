@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from app.config import get_settings
 from app.providers.groq import GroqProvider, ProviderError
+from app.providers.local_embeddings import EmbeddingError, LocalEmbeddingProvider
 from app.rag import build_context, ingest_document, reindex_document, retrieve
 
 logging.basicConfig(level=logging.INFO)
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 settings = get_settings()
 provider = GroqProvider(settings)
+embedding_provider = LocalEmbeddingProvider(settings)
 STATIC_DIR = Path(__file__).parent / "static"
 ALLOWED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 
@@ -139,7 +141,7 @@ def upload_document(file: UploadFile = File(...)):
         raise HTTPException(422, "The file contents do not look like a DOCX document.")
 
     try:
-        document_id, chunk_count, embedded = ingest_document(filename, content, settings, provider)
+        document_id, chunk_count, embedded = ingest_document(filename, content, settings, embedding_provider)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     except SQLAlchemyError as error:
@@ -166,10 +168,10 @@ def delete_document(document_id: int):
 @app.post("/api/documents/{document_id}/reindex", response_model=ReindexResponse)
 def reindex_existing_document(document_id: int):
     try:
-        chunk_count = reindex_document(document_id, settings, provider)
+        chunk_count = reindex_document(document_id, settings, embedding_provider)
     except ValueError as error:
         raise HTTPException(404, str(error)) from error
-    except ProviderError as error:
+    except EmbeddingError as error:
         raise HTTPException(503, str(error)) from error
     except SQLAlchemyError as error:
         logger.error("Could not reindex document %s (type=%s)", document_id, type(error).__name__)
@@ -192,7 +194,7 @@ def chat(body: Question):
     if not question:
         raise HTTPException(422, "Enter a question.")
     try:
-        sources, retrieval_mode = retrieve(question, settings, provider)
+        sources, retrieval_mode = retrieve(question, settings, embedding_provider)
     except SQLAlchemyError as error:
         logger.error("Document retrieval failed (type=%s)", type(error).__name__)
         raise HTTPException(503, "Document retrieval is unavailable.") from error

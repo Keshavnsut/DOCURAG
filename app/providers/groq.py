@@ -1,4 +1,3 @@
-import math
 import re
 import time
 from collections.abc import Callable
@@ -24,7 +23,7 @@ class GroqProvider:
 
     def _client(self) -> Groq:
         if self.client is None:
-            raise ProviderError("Set GROQ_API_KEY to enable Groq answers and embeddings.")
+            raise ProviderError("Set GROQ_API_KEY to enable Groq answers.")
         return self.client
 
     @staticmethod
@@ -47,59 +46,6 @@ class GroqProvider:
                     raise
                 time.sleep(0.5 * (2**attempt))
         raise AssertionError("Unreachable retry loop")
-
-    def embed_documents(self, texts: list[str], title: str | None = None) -> list[list[float]]:
-        client = self._client()
-        vectors: list[list[float]] = []
-        batch_size = self.settings.embedding_batch_size
-        document_title = title or "none"
-        try:
-            for offset in range(0, len(texts), batch_size):
-                inputs = [
-                    f"search_document: title: {document_title}\n{text}"
-                    for text in texts[offset : offset + batch_size]
-                ]
-                response = self._request_with_retry(
-                    lambda: client.embeddings.create(
-                        model=self.settings.groq_embedding_model,
-                        input=inputs,
-                        encoding_format="float",
-                    )
-                )
-                batch = sorted(response.data, key=lambda item: item.index)
-                vectors.extend([list(map(float, item.embedding)) for item in batch])
-        except Exception as error:
-            raise ProviderError(self._describe_error(error)) from error
-        if len(vectors) != len(texts):
-            raise ProviderError("Groq returned a different number of embeddings than requested.")
-        if any(len(vector) != self.settings.groq_embedding_dimensions for vector in vectors):
-            raise ProviderError("Groq returned an embedding with an unexpected dimension.")
-        if any(not math.isfinite(value) for vector in vectors for value in vector):
-            raise ProviderError("Groq returned a non-finite embedding value.")
-        return vectors
-
-    def embed_query(self, text: str) -> list[float]:
-        client = self._client()
-        try:
-            response = self._request_with_retry(
-                lambda: client.embeddings.create(
-                    model=self.settings.groq_embedding_model,
-                    input=[f"search_query: {text}"],
-                    encoding_format="float",
-                )
-            )
-            if len(response.data) != 1:
-                raise ProviderError("Groq returned an invalid query embedding response.")
-            vector = list(map(float, response.data[0].embedding))
-            if len(vector) != self.settings.groq_embedding_dimensions or any(
-                not math.isfinite(value) for value in vector
-            ):
-                raise ProviderError("Groq returned an invalid query embedding dimension or value.")
-            return vector
-        except ProviderError:
-            raise
-        except Exception as error:
-            raise ProviderError(self._describe_error(error)) from error
 
     def answer(self, question: str, context: str) -> str:
         client = self._client()

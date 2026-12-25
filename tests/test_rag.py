@@ -37,7 +37,7 @@ def test_hybrid_retrieval_fuses_semantic_and_keyword_ranks(monkeypatch):
     }
     monkeypatch.setattr(rag.db, "semantic_search", lambda vector, limit: [rows[1], rows[2]])
     monkeypatch.setattr(rag.db, "keyword_search", lambda question, limit: [rows[2], rows[3]])
-    provider = SimpleNamespace(embed_query=lambda question: [0.1] * 768)
+    provider = SimpleNamespace(embed_query=lambda question: [0.1] * 384)
 
     sources, mode = retrieve("question", Settings(_env_file=None), provider)
 
@@ -59,8 +59,8 @@ def test_provider_error_falls_back_to_full_text(monkeypatch):
     class NoEmbeddingProvider:
         @staticmethod
         def embed_query(_question):
-            from app.providers.groq import ProviderError
-            raise ProviderError("quota")
+            from app.providers.local_embeddings import EmbeddingError
+            raise EmbeddingError("local model unavailable")
 
     sources, mode = retrieve("question", Settings(_env_file=None), NoEmbeddingProvider())
 
@@ -76,7 +76,7 @@ def test_retrieval_removes_duplicate_passages(monkeypatch):
     ]
     monkeypatch.setattr(rag.db, "semantic_search", lambda vector, limit: rows)
     monkeypatch.setattr(rag.db, "keyword_search", lambda question, limit: [])
-    provider = SimpleNamespace(embed_query=lambda question: [0.0] * 768)
+    provider = SimpleNamespace(embed_query=lambda question: [0.0] * 384)
 
     sources, mode = retrieve("question", Settings(_env_file=None), provider)
 

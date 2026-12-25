@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from app.config import Settings
 from app.ingestion import chunk_document, extract_document
-from app.providers.groq import GroqProvider, ProviderError
+from app.providers.local_embeddings import EmbeddingError, LocalEmbeddingProvider
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ def ingest_document(
     filename: str,
     content: bytes,
     settings: Settings,
-    provider: GroqProvider,
+    embedding_provider: LocalEmbeddingProvider,
 ) -> tuple[int, int, bool]:
     try:
         pages, page_count = extract_document(filename, content)
@@ -31,9 +31,9 @@ def ingest_document(
     ]
     embeddings = None
     try:
-        embeddings = provider.embed_documents([chunk["content"] for chunk in chunks], title=filename)
-    except ProviderError as error:
-        logger.info("Saving document for keyword retrieval because embeddings are unavailable: %s", error)
+        embeddings = embedding_provider.embed_documents([chunk["content"] for chunk in chunks])
+    except EmbeddingError as error:
+        logger.info("Saving document for keyword retrieval because local embeddings are unavailable: %s", error)
 
     document_id = db.create_document(
         filename,
@@ -41,20 +41,20 @@ def ingest_document(
         page_count,
         chunks,
         embeddings=embeddings,
-        embedding_model=settings.groq_embedding_model if embeddings else None,
+        embedding_model=settings.embedding_model if embeddings else None,
     )
     return document_id, len(chunks), embeddings is not None
 
 
-def reindex_document(document_id: int, settings: Settings, provider: GroqProvider) -> int:
+def reindex_document(document_id: int, settings: Settings, embedding_provider: LocalEmbeddingProvider) -> int:
     rows = db.get_document_chunks(document_id)
     if not rows:
         raise ValueError("Document not found.")
-    vectors = provider.embed_documents([row["content"] for row in rows], title=rows[0]["filename"])
+    vectors = embedding_provider.embed_documents([row["content"] for row in rows])
     db.attach_embeddings(
         document_id,
         [{"ordinal": row["ordinal"], "embedding": vector} for row, vector in zip(rows, vectors, strict=True)],
-        settings.groq_embedding_model,
+        settings.embedding_model,
     )
     return len(rows)
 
@@ -62,13 +62,13 @@ def reindex_document(document_id: int, settings: Settings, provider: GroqProvide
 def retrieve(
     question: str,
     settings: Settings,
-    provider: GroqProvider,
+    embedding_provider: LocalEmbeddingProvider,
 ) -> tuple[list[dict], str]:
     semantic_rows: list[dict] = []
     try:
-        query_vector = provider.embed_query(question)
+        query_vector = embedding_provider.embed_query(question)
         semantic_rows = db.semantic_search(query_vector, settings.retrieval_limit * 3)
-    except ProviderError as error:
+    except EmbeddingError as error:
         logger.info("Semantic retrieval unavailable; using PostgreSQL full-text search: %s", error)
     except SQLAlchemyError as error:
         logger.warning("Vector query failed; trying PostgreSQL full-text search (type=%s)", type(error).__name__)

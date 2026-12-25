@@ -16,9 +16,9 @@ class Settings(BaseSettings):
     database_url_unpooled: SecretStr | None = None
     groq_api_key: SecretStr = SecretStr("")
     groq_chat_model: str = "openai/gpt-oss-20b"
-    groq_embedding_model: str = "nomic-embed-text-v1.5"
-    # The initial pgvector migration creates vector(768); change it with a new migration.
-    groq_embedding_dimensions: int = Field(default=768, ge=768, le=768)
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Migration 0003 changes the pgvector column to 384 dimensions for this model.
+    embedding_dimensions: int = Field(default=384, ge=384, le=384)
     app_access_token: SecretStr | None = None
 
     max_upload_mb: int = Field(default=20, ge=1, le=200)
@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=160, ge=0, le=1000)
     retrieval_limit: int = Field(default=5, ge=1, le=20)
     max_context_chars: int = Field(default=14000, ge=1000, le=50000)
-    embedding_batch_size: int = Field(default=32, ge=1, le=100)
+    embedding_batch_size: int = Field(default=8, ge=1, le=32)
 
     @model_validator(mode="after")
     def validate_chunk_settings(self):

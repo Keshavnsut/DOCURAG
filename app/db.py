@@ -31,7 +31,7 @@ from sqlalchemy.engine import Engine, make_url
 
 from app.config import Settings
 
-EMBEDDING_DIMENSIONS = 768
+EMBEDDING_DIMENSIONS = 384
 metadata = MetaData()
 documents = Table(
     "documents",

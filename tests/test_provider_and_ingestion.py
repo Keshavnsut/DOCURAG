@@ -1,7 +1,5 @@
-from types import SimpleNamespace
 from io import BytesIO
 
-from pydantic import SecretStr
 from docx import Document
 import pymupdf
 
@@ -9,48 +7,37 @@ from app import rag
 from app.config import Settings
 from app.ingestion import extract_document
 from app.providers.groq import GroqProvider
+from app.providers.local_embeddings import LocalEmbeddingProvider
 
 
-def test_groq_nomic_embeddings_use_search_prefixes_and_expected_dimensions():
+def test_local_embeddings_use_expected_dimensions_and_query_path():
     calls = []
-    vector = [0.0] * 768
+    vector = [0.0] * 384
 
     class FakeEmbeddings:
         @staticmethod
-        def create(**kwargs):
-            calls.append(kwargs)
-            inputs = kwargs["input"]
-            return SimpleNamespace(data=[
-                SimpleNamespace(index=index, embedding=vector)
-                for index, _ in enumerate(inputs)
-            ])
+        def embed(texts, batch_size):
+            calls.append(("documents", list(texts), batch_size))
+            return [vector for _ in texts]
 
-    class FakeChatCompletions:
         @staticmethod
-        def create(**kwargs):
-            return SimpleNamespace(choices=[
-                SimpleNamespace(message=SimpleNamespace(content="Answer [1]."))
-            ])
+        def query_embed(text):
+            calls.append(("query", text))
+            return [vector]
 
-    settings = Settings(_env_file=None, groq_api_key=SecretStr("test-key"))
-    provider = GroqProvider(settings)
-    provider.client = SimpleNamespace(
-        embeddings=FakeEmbeddings(),
-        chat=SimpleNamespace(completions=FakeChatCompletions()),
-    )
+    settings = Settings(_env_file=None)
+    provider = LocalEmbeddingProvider(settings)
+    provider._model = FakeEmbeddings()
 
-    vectors = provider.embed_documents(["first chunk", "second chunk"], title="guide.pdf")
+    vectors = provider.embed_documents(["first chunk", "second chunk"])
     query = provider.embed_query("question about the guide")
-    answer = provider.answer("question", "[1] guide.pdf excerpt")
 
-    assert len(vectors) == 2 and all(len(item) == 768 for item in vectors)
-    assert calls[0]["input"] == [
-        "search_document: title: guide.pdf\nfirst chunk",
-        "search_document: title: guide.pdf\nsecond chunk",
+    assert len(vectors) == 2 and all(len(item) == 384 for item in vectors)
+    assert calls == [
+        ("documents", ["first chunk", "second chunk"], settings.embedding_batch_size),
+        ("query", "question about the guide"),
     ]
-    assert calls[1]["input"] == ["search_query: question about the guide"]
-    assert len(query) == 768
-    assert answer == "Answer [1]."
+    assert len(query) == 384
 
 
 def test_ingestion_extracts_chunks_and_persists_embeddings(monkeypatch):
@@ -68,9 +55,8 @@ def test_ingestion_extracts_chunks_and_persists_embeddings(monkeypatch):
         return 41
 
     class FakeProvider:
-        def embed_documents(self, texts, title=None):
-            assert title == "guide.txt"
-            return [[0.0] * 768 for _ in texts]
+        def embed_documents(self, texts):
+            return [[0.0] * 384 for _ in texts]
 
     monkeypatch.setattr(rag.db, "create_document", save_document)
     settings = Settings(_env_file=None)
@@ -81,7 +67,7 @@ def test_ingestion_extracts_chunks_and_persists_embeddings(monkeypatch):
     assert document_id == 41
     assert chunk_count == len(persisted["chunks"]) == 1
     assert embedded is True
-    assert persisted["embedding_model"] == settings.groq_embedding_model
+    assert persisted["embedding_model"] == settings.embedding_model
     assert persisted["content_hash"]
 
 
