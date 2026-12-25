@@ -73,16 +73,14 @@ Embedding 2 is Google’s current multimodal embedding model. For this text RAG 
 
 ## Render deployment
 
-`render.yaml` describes one free Python web service. It runs Alembic migrations during the build and starts Uvicorn for requests. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `GEMINI_API_KEY` in Render when creating the service. Render creates `APP_ACCESS_TOKEN`; retrieve that value from the service environment and enter it in the app’s login dialog. The web process itself keeps no document files, so Neon holds durable document and vector data across app restarts.
+`render.yaml` describes one free Python web service. It runs Alembic migrations during the build and starts Uvicorn for requests. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, and `GEMINI_API_KEY` in Render when creating the service. The default blueprint does not set `APP_ACCESS_TOKEN`, so API routes are public. Add a non-empty `APP_ACCESS_TOKEN` in Render to require the shared token. The web process itself keeps no document files, so Neon holds durable document and vector data across app restarts.
 
 Render Free web services spin down after 15 minutes without inbound traffic and take about a minute to wake. Their filesystem is ephemeral, but this app stores persistent data in Neon. Neon and Gemini free access have quotas and terms that can change. Gemini’s current price list shows free-tier access for Gemini 3.8 Flash and Gemini Embedding 2 text inputs; free-tier content may be used to improve Google products. Gemini receives extracted document chunks for embeddings and selected excerpts for answers, so do not upload sensitive material unless those terms are acceptable. Check [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), and [Render Free limitations](https://render.com/docs/free). No paid service is required by this code, but providers control free-tier availability and quotas.
-
-The deployment still needs a GitHub repository connected to Render. This workspace currently has no Git remote configured, so it is ready to publish but cannot deploy itself to Render yet.
 
 ## Current limits and next work
 
 - Scanned PDF OCR is not included; image-only PDFs may produce no chunks.
-- Authentication remains one shared token; there are no users, roles, or document ownership boundaries.
+- There are no user accounts, roles, or document ownership boundaries. Without `APP_ACCESS_TOKEN`, document listing, uploads, deletion, and chat are public.
 - Citation numbers outside the returned source list are removed, but citation support is not independently fact-checked.
 - Upload bytes are processed in memory and are not retained. Extracted text and chunks are stored in Neon.
 - Automated unit tests cover chunking, source context limits, citation bounds, and hybrid ranking. Live Gemini quality and multi-document retrieval still need an evaluation corpus and labeled questions.

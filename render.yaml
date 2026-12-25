@@ -19,8 +19,6 @@ services:
         value: gemini-embedding-2
       - key: GEMINI_EMBEDDING_DIMENSIONS
         value: "768"
-      - key: APP_ACCESS_TOKEN
-        generateValue: true
       - key: MAX_UPLOAD_MB
         value: "20"
       - key: CHUNK_SIZE
