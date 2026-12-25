@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import db
 from app.config import Settings
 from app.ingestion import chunk_document, extract_document
-from app.providers.gemini import GeminiProvider, ProviderError
+from app.providers.groq import GroqProvider, ProviderError
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ def ingest_document(
     filename: str,
     content: bytes,
     settings: Settings,
-    provider: GeminiProvider,
+    provider: GroqProvider,
 ) -> tuple[int, int, bool]:
     try:
         pages, page_count = extract_document(filename, content)
@@ -41,12 +41,12 @@ def ingest_document(
         page_count,
         chunks,
         embeddings=embeddings,
-        embedding_model=settings.gemini_embedding_model if embeddings else None,
+        embedding_model=settings.groq_embedding_model if embeddings else None,
     )
     return document_id, len(chunks), embeddings is not None
 
 
-def reindex_document(document_id: int, settings: Settings, provider: GeminiProvider) -> int:
+def reindex_document(document_id: int, settings: Settings, provider: GroqProvider) -> int:
     rows = db.get_document_chunks(document_id)
     if not rows:
         raise ValueError("Document not found.")
@@ -54,7 +54,7 @@ def reindex_document(document_id: int, settings: Settings, provider: GeminiProvi
     db.attach_embeddings(
         document_id,
         [{"ordinal": row["ordinal"], "embedding": vector} for row, vector in zip(rows, vectors, strict=True)],
-        settings.gemini_embedding_model,
+        settings.groq_embedding_model,
     )
     return len(rows)
 
@@ -62,7 +62,7 @@ def reindex_document(document_id: int, settings: Settings, provider: GeminiProvi
 def retrieve(
     question: str,
     settings: Settings,
-    provider: GeminiProvider,
+    provider: GroqProvider,
 ) -> tuple[list[dict], str]:
     semantic_rows: list[dict] = []
     try:

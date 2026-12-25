@@ -8,37 +8,47 @@ import pymupdf
 from app import rag
 from app.config import Settings
 from app.ingestion import extract_document
-from app.providers.gemini import GeminiProvider
+from app.providers.groq import GroqProvider
 
 
-def test_gemini_embedding_2_uses_separate_content_objects_and_expected_dimensions():
+def test_groq_nomic_embeddings_use_search_prefixes_and_expected_dimensions():
     calls = []
     vector = [0.0] * 768
 
-    class FakeModels:
+    class FakeEmbeddings:
         @staticmethod
-        def embed_content(**kwargs):
+        def create(**kwargs):
             calls.append(kwargs)
-            contents = kwargs["contents"]
-            count = len(contents) if isinstance(contents, list) else 1
-            return SimpleNamespace(embeddings=[SimpleNamespace(values=vector) for _ in range(count)])
+            inputs = kwargs["input"]
+            return SimpleNamespace(data=[
+                SimpleNamespace(index=index, embedding=vector)
+                for index, _ in enumerate(inputs)
+            ])
 
+    class FakeChatCompletions:
         @staticmethod
-        def generate_content(**kwargs):
-            return SimpleNamespace(text="Answer [1].")
+        def create(**kwargs):
+            return SimpleNamespace(choices=[
+                SimpleNamespace(message=SimpleNamespace(content="Answer [1]."))
+            ])
 
-    settings = Settings(_env_file=None, gemini_api_key=SecretStr("test-key"))
-    provider = GeminiProvider(settings)
-    provider.client = SimpleNamespace(models=FakeModels())
+    settings = Settings(_env_file=None, groq_api_key=SecretStr("test-key"))
+    provider = GroqProvider(settings)
+    provider.client = SimpleNamespace(
+        embeddings=FakeEmbeddings(),
+        chat=SimpleNamespace(completions=FakeChatCompletions()),
+    )
 
     vectors = provider.embed_documents(["first chunk", "second chunk"], title="guide.pdf")
     query = provider.embed_query("question about the guide")
     answer = provider.answer("question", "[1] guide.pdf excerpt")
 
     assert len(vectors) == 2 and all(len(item) == 768 for item in vectors)
-    assert len(calls[0]["contents"]) == 2
-    assert all("guide.pdf" in content.parts[0].text for content in calls[0]["contents"])
-    assert "task: question answering | query:" in calls[1]["contents"]
+    assert calls[0]["input"] == [
+        "search_document: title: guide.pdf\nfirst chunk",
+        "search_document: title: guide.pdf\nsecond chunk",
+    ]
+    assert calls[1]["input"] == ["search_query: question about the guide"]
     assert len(query) == 768
     assert answer == "Answer [1]."
 
@@ -71,11 +81,11 @@ def test_ingestion_extracts_chunks_and_persists_embeddings(monkeypatch):
     assert document_id == 41
     assert chunk_count == len(persisted["chunks"]) == 1
     assert embedded is True
-    assert persisted["embedding_model"] == settings.gemini_embedding_model
+    assert persisted["embedding_model"] == settings.groq_embedding_model
     assert persisted["content_hash"]
 
 
-def test_transient_gemini_error_is_retried(monkeypatch):
+def test_transient_groq_error_is_retried(monkeypatch):
     waits = []
     attempts = {"count": 0}
 
@@ -85,9 +95,9 @@ def test_transient_gemini_error_is_retried(monkeypatch):
             raise RuntimeError("503 temporarily unavailable")
         return "ok"
 
-    monkeypatch.setattr("app.providers.gemini.time.sleep", lambda delay: waits.append(delay))
+    monkeypatch.setattr("app.providers.groq.time.sleep", lambda delay: waits.append(delay))
 
-    assert GeminiProvider._request_with_retry(operation) == "ok"
+    assert GroqProvider._request_with_retry(operation) == "ok"
     assert attempts["count"] == 2
     assert waits == [0.5]
 

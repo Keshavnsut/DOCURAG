@@ -59,7 +59,7 @@ def test_provider_error_falls_back_to_full_text(monkeypatch):
     class NoEmbeddingProvider:
         @staticmethod
         def embed_query(_question):
-            from app.providers.gemini import ProviderError
+            from app.providers.groq import ProviderError
             raise ProviderError("quota")
 
     sources, mode = retrieve("question", Settings(_env_file=None), NoEmbeddingProvider())

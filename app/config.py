@@ -14,11 +14,11 @@ class Settings(BaseSettings):
 
     database_url: SecretStr = SecretStr("")
     database_url_unpooled: SecretStr | None = None
-    gemini_api_key: SecretStr = SecretStr("")
-    gemini_chat_model: str = "gemini-3.8-flash"
-    gemini_embedding_model: str = "gemini-embedding-2"
+    groq_api_key: SecretStr = SecretStr("")
+    groq_chat_model: str = "openai/gpt-oss-20b"
+    groq_embedding_model: str = "nomic-embed-text-v1.5"
     # The initial pgvector migration creates vector(768); change it with a new migration.
-    gemini_embedding_dimensions: int = Field(default=768, ge=768, le=768)
+    groq_embedding_dimensions: int = Field(default=768, ge=768, le=768)
     app_access_token: SecretStr | None = None
 
     max_upload_mb: int = Field(default=20, ge=1, le=200)

@@ -13,14 +13,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
 from app.config import get_settings
-from app.providers.gemini import GeminiProvider, ProviderError
+from app.providers.groq import GroqProvider, ProviderError
 from app.rag import build_context, ingest_document, reindex_document, retrieve
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
-provider = GeminiProvider(settings)
+provider = GroqProvider(settings)
 STATIC_DIR = Path(__file__).parent / "static"
 ALLOWED_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 
