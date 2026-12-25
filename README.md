@@ -71,7 +71,7 @@ Existing API request and response shapes are preserved. `/api/documents/{id}/rei
 
 Nomic Embed Text v1.5 uses asymmetric `search_document:` and `search_query:` prefixes. The database schema fixes vector size at 768. Changing embedding models requires re-embedding every stored chunk; vectors from different embedding models must not be compared together. The `embedding_model` column records which model produced each stored vector. The Groq SDK's embeddings example is available in the [official Groq Python repository](https://github.com/groq/groq-python/blob/main/examples/embedding.py).
 
-Migration `0002_clear_old_provider_embeddings` clears vectors created by Gemini so they are never compared with Nomic vectors. After configuring `GROQ_API_KEY`, use each document's **Index** button to rebuild its semantic vectors. Documents remain searchable by keywords until reindexed.
+Migration `0002_groq_vectors` clears vectors created by Gemini so they are never compared with Nomic vectors. After configuring `GROQ_API_KEY`, use each document's **Index** button to rebuild its semantic vectors. Documents remain searchable by keywords until reindexed.
 
 ## Render deployment
 

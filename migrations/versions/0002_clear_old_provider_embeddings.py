@@ -2,7 +2,7 @@
 
 from alembic import op
 
-revision = "0002_clear_old_provider_embeddings"
+revision = "0002_groq_vectors"
 down_revision = "0001_neon_pgvector"
 branch_labels = None
 depends_on = None
