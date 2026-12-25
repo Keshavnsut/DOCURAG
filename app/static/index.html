@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f4ef">
+    <title>DocuRAG — ask your documents</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="DocuRAG home"><span class="brand-mark">D</span> docu<span>rag</span></a>
+        <span class="status"><i></i> Your document workspace</span>
+      </header>
+
+      <section class="hero">
+        <div class="eyebrow">YOUR KNOWLEDGE, WITH ANSWERS</div>
+        <h1>Ask what you<br><em>need to know.</em></h1>
+        <p>Bring your documents together. Get grounded answers with sources you can check.</p>
+      </section>
+
+      <section class="workspace" aria-label="Document workspace">
+        <aside class="library panel">
+          <div class="section-heading">
+            <div><span class="step">01</span><h2>Your library</h2></div>
+            <span id="document-count" class="count">0 files</span>
+          </div>
+          <label id="drop-zone" class="drop-zone">
+            <input id="file-input" type="file" accept=".txt,.md,.pdf,.docx" multiple>
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>Drop files here</strong>
+            <span>or <u>browse files</u></span>
+            <small>PDF, DOCX, TXT, MD · up to 20 MB</small>
+          </label>
+          <div id="document-list" class="document-list"></div>
+          <p class="privacy-note"><span>⌂</span> Extracted text and chunks power your search index.</p>
+          <p class="model-note">Gemini receives document chunks and questions. Check your account's data terms before adding sensitive files.</p>
+        </aside>
+
+        <section class="chat panel">
+          <div class="section-heading">
+            <div><span class="step">02</span><h2>Ask your docs</h2></div>
+            <span class="grounded"><i></i> GROUNDED CHAT</span>
+          </div>
+          <div id="conversation" class="conversation">
+            <div id="empty-state" class="empty-state">
+              <div class="spark">✳</div>
+              <strong>Your answers start with a question.</strong>
+              <span>Add a few documents, then ask anything about them.</span>
+              <div class="suggestions">
+                <button type="button">What are the key takeaways?</button>
+                <button type="button">Summarize this for me</button>
+                <button type="button">What should I know first?</button>
+              </div>
+            </div>
+            <div id="messages" class="messages" aria-live="polite"></div>
+          </div>
+          <form id="question-form" class="question-form">
+            <textarea id="question" rows="1" maxlength="4000" placeholder="Ask a question about your documents…" required></textarea>
+            <button class="send-button" type="submit" aria-label="Send question">↗</button>
+            <div class="form-hint">Answers use your documents and show their sources.</div>
+          </form>
+        </section>
+      </section>
+      <footer>DOCURAG <span>·</span> A small, source-first RAG starter</footer>
+    </main>
+    <div id="auth-gate" class="auth-gate" hidden>
+      <form id="auth-form" class="auth-card">
+        <span class="step">PRIVATE WORKSPACE</span>
+        <h2>Enter your access token</h2>
+        <p>Use the token configured for this DocuRAG deployment.</p>
+        <input id="access-token" type="password" autocomplete="current-password" placeholder="Access token" required>
+        <div id="auth-error" class="auth-error" hidden></div>
+        <button class="auth-submit" type="submit">Open workspace</button>
+      </form>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

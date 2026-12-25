@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: docurag
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && alembic upgrade head
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-2
+      - key: GEMINI_EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: APP_ACCESS_TOKEN
+        generateValue: true
+      - key: MAX_UPLOAD_MB
+        value: "20"
+      - key: CHUNK_SIZE
+        value: "1100"
+      - key: CHUNK_OVERLAP
+        value: "160"
+      - key: RETRIEVAL_LIMIT
+        value: "5"
+      - key: MAX_CONTEXT_CHARS
+        value: "14000"

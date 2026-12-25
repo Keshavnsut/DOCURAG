@@ -1,0 +1,8 @@
+.venv/
+.buildx/
+__pycache__/
+*.py[cod]
+.env
+data/
+.pytest_cache/
+.neon
